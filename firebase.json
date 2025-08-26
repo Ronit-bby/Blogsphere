@@ -1,0 +1,24 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "functions/**",
+      "dataconnect/**",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "package.json",
+      "quick-start.sh",
+      "DEPLOYMENT-GUIDE.md",
+      "README.md"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

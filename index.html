@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlogSphere - Modern Blogging Platform</title>
+    
+    <!-- Firebase SDKs (v9) -->
+    <script type="module">
+        // Import Firebase functions
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js';
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js';
+        import { getFirestore, collection, doc, setDoc, getDoc, addDoc, updateDoc, deleteDoc, query, orderBy, limit, where, getDocs } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js';
+        import { getAnalytics } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-analytics.js';
+        
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCIrAOSYm-PTiYRJPnf8NPrSq1vqI6-xKM",
+            authDomain: "bloggin-platform-5d804.firebaseapp.com",
+            projectId: "bloggin-platform-5d804",
+            storageBucket: "bloggin-platform-5d804.firebasestorage.app",
+            messagingSenderId: "926105479184",
+            appId: "1:926105479184:web:fbd7950d34e3202c9a0295",
+            measurementId: "G-53WB953L48"
+        };
+        
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const analytics = getAnalytics(app);
+        
+        // Make Firebase available globally
+        window.auth = auth;
+        window.db = db;
+        window.analytics = analytics;
+        window.signInWithEmailAndPassword = signInWithEmailAndPassword;
+        window.createUserWithEmailAndPassword = createUserWithEmailAndPassword;
+        window.signOut = signOut;
+        window.onAuthStateChanged = onAuthStateChanged;
+        window.collection = collection;
+        window.doc = doc;
+        window.setDoc = setDoc;
+        window.getDoc = getDoc;
+        window.addDoc = addDoc;
+        window.updateDoc = updateDoc;
+        window.deleteDoc = deleteDoc;
+        window.query = query;
+        window.orderBy = orderBy;
+        window.limit = limit;
+        window.where = where;
+        window.getDocs = getDocs;
+    </script>
+    
+    <!-- Quill Rich Text Editor -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Global Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #161B2E 0%, #1F2540 100%);
+            --secondary-gradient: linear-gradient(135deg, #7AA2F7 0%, #F7768E 100%);
+            --accent-color: #7AA2F7; /* Nova Blue */
+            --highlight-color: #F7768E; /* Supernova Pink */
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --warning-color: #f59e0b;
+            --text-primary: #E6EAF3; /* Lunar White */
+            --text-secondary: #8892A6; /* Comet Silver */
+            --bg-primary: #0b0f1e; /* deep space background behind glass */
+            --bg-secondary: #0f1426;
+            --panel-bg: rgba(22, 27, 46, 0.5); /* Nebula Gray glass */
+            --panel-border: rgba(122, 162, 247, 0.15); /* subtle Nova Blue border tint */
+            --border-color: rgba(122, 162, 247, 0.15);
+            --shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+            --shadow-hover: 0 20px 40px rgba(0, 0, 0, 0.45);
+            --border-radius: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="dark"] {
+            --text-primary: #E6EAF3;
+            --text-secondary: #8892A6;
+            --bg-primary: #0b0f1e;
+            --bg-secondary: #0f1426;
+            --border-color: rgba(122, 162, 247, 0.15);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            width: 100%;
+            height: 100vh;
+            background-color: #000;
+            background-image: radial-gradient(circle at top right, rgba(121, 68, 154, 0.13), transparent),
+                radial-gradient(circle at 20% 80%, rgba(41, 196, 255, 0.13), transparent);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            transition: var(--transition);
+        }
+
+        canvas {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Animated Background */
+        
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--panel-border);
+            z-index: 1000;
+            transition: var(--transition);
+        }
+
+        .nav-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.75rem;
+            font-weight: 800;
+            font-family: 'Cinzel', serif;
+            letter-spacing: 0.5px;
+            color: #7AA2F7;
+            text-shadow: 0 2px 10px rgba(122, 162, 247, 0.45), 0 0 20px rgba(247, 118, 142, 0.15);
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            color: var(--text-primary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .nav-links a:hover {
+            color: var(--highlight-color);
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--secondary-gradient);
+            transition: var(--transition);
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: var(--accent-color);
+            color: #0b0f1e;
+            box-shadow: var(--shadow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+            background: var(--highlight-color);
+            color: #0b0f1e;
+        }
+
+        .btn-secondary {
+            background: var(--panel-bg);
+            color: var(--text-primary);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--panel-border);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--accent-color);
+            border: 1px solid var(--panel-border);
+        }
+
+        .theme-toggle {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            padding: 0.5rem;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .theme-toggle:hover {
+            background: rgba(22, 27, 46, 0.6);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-top: 80px;
+            min-height: calc(100vh - 80px);
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 4rem 0;
+            margin-bottom: 4rem;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            color: #6fa8ff; /* mid-high bright blue */
+            text-shadow: 0 4px 18px rgba(122, 162, 247, 0.45);
+            animation: fadeInUp 1s ease;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            animation: fadeInUp 1s ease 0.2s both;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            animation: fadeInUp 1s ease 0.4s both;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            transition: var(--transition);
+            animation: fadeInUp 0.6s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .blog-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .blog-card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .blog-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .blog-card-content {
+            padding: 1.5rem;
+        }
+
+        .blog-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .blog-excerpt {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        .blog-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .blog-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .blog-action {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .blog-action:hover {
+            color: var(--highlight-color);
+        }
+
+        /* Forms */
+        .form {
+            max-width: 500px;
+            margin: 2rem auto;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--border-radius);
+            background: rgba(22, 27, 46, 0.35);
+            color: var(--text-primary);
+            font-family: inherit;
+            transition: var(--transition);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(122, 162, 247, 0.15);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Search and Filters */
+        .search-filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .filter-select {
+            padding: 0.75rem;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--border-radius);
+            background: rgba(22, 27, 46, 0.35);
+            color: var(--text-primary);
+            font-family: inherit;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 2000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        /* Rich Text Editor */
+        .editor-container {
+            margin: 1rem 0;
+        }
+
+        .ql-toolbar {
+            border: 1px solid var(--panel-border) !important;
+            border-bottom: none !important;
+            background: rgba(22, 27, 46, 0.3) !important;
+        }
+
+        .ql-container {
+            border: 1px solid var(--panel-border) !important;
+            background: rgba(22, 27, 46, 0.35) !important;
+            color: var(--text-primary) !important;
+        }
+
+        .ql-editor {
+            color: var(--text-primary) !important;
+            min-height: 200px;
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(122, 162, 247, 0.25);
+            border-radius: 50%;
+            border-top-color: var(--highlight-color);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .hero-actions {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .search-filters {
+                flex-direction: column;
+            }
+            
+            .search-input {
+                min-width: auto;
+            }
+        }
+
+        /* Admin Dashboard Styles */
+        .admin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: var(--primary-gradient);
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            border-radius: var(--border-radius);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            opacity: 0.9;
+            font-size: 0.875rem;
+        }
+
+        /* User Profile */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            font-weight: 700;
+        }
+
+        .profile-info h2 {
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-bio {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Canvas Starfield Background -->
+    <canvas></canvas>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-content">
+            <div class="logo">BlogSphere</div>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#" onclick="showHome()">Home</a></li>
+                <li><a href="#" onclick="showWriter()">Write</a></li>
+                <li><a href="#" onclick="showAbout()">About</a></li>
+                <li><a href="#" onclick="showBlogs()" id="blogsLink">Blogs</a></li>
+                <li><a href="#" onclick="showProfile()" id="profileLink" class="hidden">Profile</a></li>
+                <li><a href="#" onclick="showAdmin()" id="adminLink" class="hidden">Admin</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="btn btn-primary" id="loginBtn" onclick="showLogin()">Login</button>
+                <button class="btn btn-secondary hidden" id="logoutBtn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Home Section -->
+            <div id="homeSection">
+                <div class="hero">
+                    <h1>Welcome to BlogSphere</h1>
+                    <p>Discover amazing stories, share your thoughts, and connect with a community of passionate writers.</p>
+                    <div class="hero-actions">
+                        <button class="btn btn-primary" onclick="showBlogs()">Explore Blogs</button>
+                        <button class="btn btn-secondary" onclick="showLogin()">Get Started</button>
+                    </div>
+                </div>
+
+                <!-- Featured Blogs -->
+                <div class="blog-grid" id="featuredBlogs">
+                    <!-- Featured blogs will be loaded here -->
+                </div>
+            </div>
+
+            <!-- About Section -->
+            <div id="aboutSection" class="hidden">
+                <div class="card" style="margin-bottom: 2rem;">
+                    <h2 style="margin-bottom: 0.75rem; color: var(--text-primary);">About Me</h2>
+                    <p class="profile-bio" style="margin-bottom: 1.25rem;">Hi! I’m the creator behind <strong>BlogSphere</strong>. I craft modern web experiences and write about technology, design, and productivity. This space is where I experiment and share my findings.
+                    </p>
+                    <div class="blog-actions" style="gap: 0.75rem;">
+                        <a class="btn btn-primary" href="#" onclick="showBlogs()">Read My Posts</a>
+                        <a class="btn btn-ghost" href="#" onclick="showHome()">Back to Home</a>
+                    </div>
+                </div>
+                <div class="blog-grid">
+                    <div class="card">
+                        <h3 style="margin-bottom: 0.5rem;">Skills & Interests</h3>
+                        <p class="profile-bio">JavaScript, React, CSS, UI/UX, Accessibility, Writing, Photography, Travel.</p>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 0.5rem;">Contact</h3>
+                        <p class="profile-bio">Have feedback or ideas? Share your thoughts in the comments on any post.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Writer Section -->
+            <div id="writerSection" class="hidden">
+                <div class="card">
+                    <h2 style="margin-bottom: 1rem;">Create a Personal Blog</h2>
+                    <div class="form-group">
+                        <label class="form-label" for="writerTitle">Title</label>
+                        <input id="writerTitle" class="form-input" type="text" placeholder="Your blog title" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="writerCategory">Category</label>
+                        <select id="writerCategory" class="form-input">
+                            <option value="">Select Category</option>
+                            <option value="technology">Technology</option>
+                            <option value="lifestyle">Lifestyle</option>
+                            <option value="travel">Travel</option>
+                            <option value="food">Food</option>
+                            <option value="education">Education</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="writerTags">Tags (comma-separated)</label>
+                        <input id="writerTags" class="form-input" type="text" placeholder="personal, thoughts, life" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Content</label>
+                        <div class="editor-container">
+                            <div id="writerEditor"></div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="display:flex; gap:0.75rem; flex-wrap: wrap;">
+                        <button class="btn btn-secondary" onclick="writerSaveDraft()"><i class="fas fa-save"></i> Save Draft</button>
+                        <button class="btn btn-primary" onclick="writerPublish()"><i class="fas fa-paper-plane"></i> Publish</button>
+                        <button class="btn btn-ghost" onclick="showBlogs()">View All Blogs</button>
+                    </div>
+                </div>
+
+                <div class="blog-grid">
+                    <div class="card">
+                        <h3 style="margin-bottom: .5rem;">Live Preview</h3>
+                        <div id="writerPreview" class="profile-bio">Start typing to see a live preview...</div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: .5rem;">Your Drafts</h3>
+                        <div id="writerDrafts" class="profile-bio">No drafts yet.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Blogs Section -->
+            <div id="blogsSection" class="hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h2>All Blogs</h2>
+                    <button class="btn btn-primary hidden" id="createBlogBtn" onclick="showCreateBlog()">
+                        <i class="fas fa-plus"></i> Create Blog
+                    </button>
+                </div>
+
+                <!-- Search and Filters -->
+                <div class="search-filters">
+                    <input type="text" class="form-input search-input" placeholder="Search blogs..." id="searchInput" oninput="searchBlogs()">
+                    <select class="filter-select" id="categoryFilter" onchange="filterBlogs()">
+                        <option value="">All Categories</option>
+                        <option value="technology">Technology</option>
+                        <option value="lifestyle">Lifestyle</option>
+                        <option value="travel">Travel</option>
+                        <option value="food">Food</option>
+                        <option value="education">Education</option>
+                    </select>
+                    <select class="filter-select" id="sortFilter" onchange="sortBlogs()">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="popular">Most Popular</option>
+                    </select>
+                </div>
+
+                <!-- Blogs Grid -->
+                <div class="blog-grid" id="blogsGrid">
+                    <!-- Blogs will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Profile Section -->
+            <div id="profileSection" class="hidden">
+                <div class="profile-header">
+                    <div class="profile-avatar" id="profileAvatar">U</div>
+                    <div class="profile-info">
+                        <h2 id="profileName">User Name</h2>
+                        <p class="profile-bio" id="profileBio">User bio goes here...</p>
+                        <button class="btn btn-secondary" onclick="showEditProfile()">Edit Profile</button>
+                    </div>
+                </div>
+
+                <h3>My Blogs</h3>
+                <div class="blog-grid" id="userBlogs">
+                    <!-- User blogs will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Admin Dashboard -->
+            <div id="adminSection" class="hidden">
+                <h2>Admin Dashboard</h2>
+                
+                <!-- Stats -->
+                <div class="admin-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalUsers">0</div>
+                        <div class="stat-label">Total Users</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalBlogs">0</div>
+                        <div class="stat-label">Total Blogs</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalComments">0</div>
+                        <div class="stat-label">Total Comments</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalLikes">0</div>
+                        <div class="stat-label">Total Likes</div>
+                    </div>
+                </div>
+
+                <!-- All Blogs Management -->
+                <div class="card">
+                    <h3>Manage All Blogs</h3>
+                    <div class="blog-grid" id="adminBlogs">
+                        <!-- All blogs for admin management -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Login Modal -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <h2>Login</h2>
+            <form id="loginForm" onsubmit="login(event)">
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-input" required id="loginEmail">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" required id="loginPassword">
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">
+                        <span id="loginLoading" class="loading hidden"></span>
+                        Login
+                    </button>
+                    <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+                </div>
+            </form>
+            <p style="text-align: center; margin-top: 1rem;">
+                Don't have an account? <a href="#" onclick="showRegister()" style="color: var(--accent-color);">Sign up</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div class="modal" id="registerModal">
+        <div class="modal-content">
+            <h2>Create Account</h2>
+            <form id="registerForm" onsubmit="register(event)">
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" class="form-input" required id="registerUsername">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-input" required id="registerEmail">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" required id="registerPassword" minlength="6">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Bio (Optional)</label>
+                    <textarea class="form-input form-textarea" id="registerBio" placeholder="Tell us about yourself..."></textarea>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">
+                        <span id="registerLoading" class="loading hidden"></span>
+                        Create Account
+                    </button>
+                    <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+                </div>
+            </form>
+            <p style="text-align: center; margin-top: 1rem;">
+                Already have an account? <a href="#" onclick="showLogin()" style="color: var(--accent-color);">Login</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Create/Edit Blog Modal -->
+    <div class="modal" id="blogModal">
+        <div class="modal-content">
+            <h2 id="blogModalTitle">Create New Blog</h2>
+            <form id="blogForm" onsubmit="saveBlog(event)">
+                <div class="form-group">
+                    <label class="form-label">Title</label>
+                    <input type="text" class="form-input" required id="blogTitle">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <select class="form-input" required id="blogCategory">
+                        <option value="">Select Category</option>
+                        <option value="technology">Technology</option>
+                        <option value="lifestyle">Lifestyle</option>
+                        <option value="travel">Travel</option>
+                        <option value="food">Food</option>
+                        <option value="education">Education</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tags (comma-separated)</label>
+                    <input type="text" class="form-input" id="blogTags" placeholder="react, javascript, web development">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Content</label>
+                    <div class="editor-container">
+                        <div id="blogEditor"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary">
+                        <span id="blogLoading" class="loading hidden"></span>
+                        <span id="blogSubmitText">Publish Blog</span>
+                    </button>
+                    <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Blog Detail Modal -->
+    <div class="modal" id="blogDetailModal">
+        <div class="modal-content">
+            <div id="blogDetailContent">
+                <!-- Blog detail will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase is now initialized in the head section with modern v9 modules
+        // All Firebase functions are available globally via window object
+
+        // For demo purposes, we'll use mock data
+        let currentUser = null;
+        let blogs = [
+            {
+                id: '1',
+                title: 'Getting Started with React',
+                content: '<h2>Introduction to React</h2><p>React is a powerful JavaScript library for building user interfaces...</p>',
+                excerpt: 'Learn the basics of React and how to build your first component.',
+                author: { username: 'john_doe', uid: 'user1' },
+                category: 'technology',
+                tags: ['react', 'javascript', 'frontend'],
+                likes: 15,
+                comments: [],
+                createdAt: new Date('2024-01-15'),
+                updatedAt: new Date('2024-01-15')
+            },
+            {
+                id: '2',
+                title: 'The Future of Web Development',
+                content: '<h2>Web Development Trends</h2><p>Exploring the latest trends and technologies shaping the future of web development...</p>',
+                excerpt: 'Discover the cutting-edge technologies that will define web development in the coming years.',
+                author: { username: 'jane_smith', uid: 'user2' },
+                category: 'technology',
+                tags: ['webdev', 'trends', 'future'],
+                likes: 23,
+                comments: [],
+                createdAt: new Date('2024-01-10'),
+                updatedAt: new Date('2024-01-10')
+            },
+            {
+                id: '3',
+                title: 'Travel Photography Tips',
+                content: '<h2>Capturing Memories</h2><p>Essential tips and techniques for taking stunning travel photographs...</p>',
+                excerpt: 'Learn professional techniques to capture breathtaking travel photos.',
+                author: { username: 'photo_explorer', uid: 'user3' },
+                category: 'travel',
+                tags: ['photography', 'travel', 'tips'],
+                likes: 31,
+                comments: [],
+                createdAt: new Date('2024-01-08'),
+                updatedAt: new Date('2024-01-08')
+            }
+            ,
+            {
+                id: '4',
+                title: 'Mastering CSS Grid Layouts',
+                content: '<h2>Designing with Grid</h2><p>CSS Grid empowers you to build complex, responsive layouts with clean markup and fewer hacks...</p>',
+                excerpt: 'Learn practical patterns and techniques to build responsive grids that scale.',
+                author: { username: 'layout_guru', uid: 'user4' },
+                category: 'technology',
+                tags: ['css', 'grid', 'responsive'],
+                likes: 18,
+                comments: [],
+                createdAt: new Date('2024-01-06'),
+                updatedAt: new Date('2024-01-06')
+            },
+            {
+                id: '5',
+                title: 'Mindful Mornings: Routines that Stick',
+                content: '<h2>Start Your Day Right</h2><p>Establishing a morning routine can transform your focus and productivity...</p>',
+                excerpt: 'Simple rituals to create a mindful, intentional start to your day.',
+                author: { username: 'wellness_way', uid: 'user5' },
+                category: 'lifestyle',
+                tags: ['wellness', 'productivity', 'habits'],
+                likes: 12,
+                comments: [],
+                createdAt: new Date('2024-01-04'),
+                updatedAt: new Date('2024-01-04')
+            },
+            {
+                id: '6',
+                title: 'A Culinary Tour of Street Foods',
+                content: '<h2>Global Bites</h2><p>From tacos to takoyaki, street foods capture the soul of a city...</p>',
+                excerpt: 'Explore iconic street foods from around the world and what makes them special.',
+                author: { username: 'food_nomad', uid: 'user6' },
+                category: 'food',
+                tags: ['food', 'culture', 'travel'],
+                likes: 27,
+                comments: [],
+                createdAt: new Date('2024-01-03'),
+                updatedAt: new Date('2024-01-03')
+            },
+            {
+                id: '7',
+                title: 'Learning Faster with Spaced Repetition',
+                content: '<h2>Retention Techniques</h2><p>Spaced repetition is a proven method to remember more with less time...</p>',
+                excerpt: 'Use spaced repetition systems to learn languages, concepts, and facts efficiently.',
+                author: { username: 'study_hacker', uid: 'user7' },
+                category: 'education',
+                tags: ['learning', 'memory', 'tools'],
+                likes: 14,
+                comments: [],
+                createdAt: new Date('2024-01-02'),
+                updatedAt: new Date('2024-01-02')
+            },
+            {
+                id: '8',
+                title: 'Building Accessible Web Apps',
+                content: '<h2>Inclusive Design</h2><p>Accessibility is not optional. Learn how to make your apps usable by everyone...</p>',
+                excerpt: 'Practical tips for semantic HTML, ARIA, and keyboard navigation.',
+                author: { username: 'a11y_advocate', uid: 'user8' },
+                category: 'technology',
+                tags: ['accessibility', 'web', 'frontend'],
+                likes: 21,
+                comments: [],
+                createdAt: new Date('2024-01-01'),
+                updatedAt: new Date('2024-01-01')
+            },
+            {
+                id: '9',
+                title: 'Weekend Getaways on a Budget',
+                content: '<h2>Short Trips</h2><p>Discover hidden gems close to home without breaking the bank...</p>',
+                excerpt: 'How to plan relaxing, affordable weekend escapes.',
+                author: { username: 'escape_artist', uid: 'user9' },
+                category: 'travel',
+                tags: ['travel', 'budget', 'planning'],
+                likes: 19,
+                comments: [],
+                createdAt: new Date('2023-12-30'),
+                updatedAt: new Date('2023-12-30')
+            }
+        ];
+
+        let users = [
+            { uid: 'user1', username: 'john_doe', email: 'john@example.com', bio: 'Full-stack developer passionate about React', isAdmin: false },
+            { uid: 'user2', username: 'jane_smith', email: 'jane@example.com', bio: 'Web development enthusiast and tech blogger', isAdmin: false },
+            { uid: 'user3', username: 'photo_explorer', email: 'explorer@example.com', bio: 'Travel photographer and storyteller', isAdmin: false },
+            { uid: 'admin', username: 'admin', email: 'admin@example.com', bio: 'Site administrator', isAdmin: true }
+        ];
+
+        let currentEditingBlog = null;
+        let quill = null;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // starfield initializes itself
+            loadFeaturedBlogs();
+            checkAuthState();
+            
+            // Initialize theme (fixed to dark for starfield background)
+            document.documentElement.setAttribute('data-theme', 'dark');
+        });
+
+        // Starfield canvas background
+        (function initStarfield() {
+            const STAR_COLOR = '#fff';
+            const STAR_SIZE = 2.5;
+            const STAR_MIN_SCALE = 0.2;
+            const OVERFLOW_THRESHOLD = 50;
+            const STAR_COUNT = (window.innerWidth + window.innerHeight) / 6;
+
+            const canvas = document.querySelector('canvas');
+            const context = canvas.getContext('2d');
+
+            let scale = 1; // device pixel ratio
+            let width, height;
+            let stars = [];
+            let pointerX, pointerY;
+            let velocity = { x: 0, y: 0, tx: 0, ty: 0, z: 0.0008 };
+            let touchInput = false;
+
+            generate();
+            resize();
+            step();
+
+            window.addEventListener('resize', resize);
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('touchmove', onTouchMove, { passive: false });
+            document.addEventListener('touchend', onMouseLeave);
+            document.addEventListener('mouseleave', onMouseLeave);
+
+            function generate() {
+                for (let i = 0; i < STAR_COUNT; i++) {
+                    stars.push({ x: 0, y: 0, z: STAR_MIN_SCALE + Math.random() * (1 - STAR_MIN_SCALE) });
+                }
+            }
+
+            function placeStar(star) {
+                star.x = Math.random() * width;
+                star.y = Math.random() * height;
+            }
+
+            function recycleStar(star) {
+                let direction = 'z';
+                let vx = Math.abs(velocity.x), vy = Math.abs(velocity.y);
+
+                if (vx > 1 || vy > 1) {
+                    let axis;
+                    if (vx > vy) axis = Math.random() < vx / (vx + vy) ? 'h' : 'v';
+                    else axis = Math.random() < vy / (vx + vy) ? 'v' : 'h';
+                    if (axis === 'h') direction = velocity.x > 0 ? 'l' : 'r';
+                    else direction = velocity.y > 0 ? 't' : 'b';
+                }
+
+                star.z = STAR_MIN_SCALE + Math.random() * (1 - STAR_MIN_SCALE);
+
+                if (direction === 'z') {
+                    star.z = 0.1;
+                    star.x = Math.random() * width;
+                    star.y = Math.random() * height;
+                } else if (direction === 'l') {
+                    star.x = -OVERFLOW_THRESHOLD;
+                    star.y = height * Math.random();
+                } else if (direction === 'r') {
+                    star.x = width + OVERFLOW_THRESHOLD;
+                    star.y = height * Math.random();
+                } else if (direction === 't') {
+                    star.x = width * Math.random();
+                    star.y = -OVERFLOW_THRESHOLD;
+                } else if (direction === 'b') {
+                    star.x = width * Math.random();
+                    star.y = height + OVERFLOW_THRESHOLD;
+                }
+            }
+
+            function resize() {
+                scale = window.devicePixelRatio || 1;
+                width = window.innerWidth * scale;
+                height = window.innerHeight * scale;
+                canvas.width = width;
+                canvas.height = height;
+                stars.forEach(placeStar);
+            }
+
+            function step() {
+                context.clearRect(0, 0, width, height);
+                update();
+                render();
+                requestAnimationFrame(step);
+            }
+
+            function update() {
+                velocity.tx *= 0.92;
+                velocity.ty *= 0.92;
+                velocity.x += (velocity.tx - velocity.x) * 0.9;
+                velocity.y += (velocity.ty - velocity.y) * 0.9;
+
+                stars.forEach((star) => {
+                    star.x += velocity.x * star.z;
+                    star.y += velocity.y * star.z;
+                    star.x += (star.x - width / 2) * velocity.z * star.z;
+                    star.y += (star.y - height / 2) * velocity.z * star.z;
+                    star.z += velocity.z;
+                    if (star.x < -OVERFLOW_THRESHOLD || star.x > width + OVERFLOW_THRESHOLD || star.y < -OVERFLOW_THRESHOLD || star.y > height + OVERFLOW_THRESHOLD) {
+                        recycleStar(star);
+                    }
+                });
+            }
+
+            function render() {
+                stars.forEach((star) => {
+                    context.beginPath();
+                    context.lineCap = 'round';
+                    context.lineWidth = STAR_SIZE * star.z * scale;
+                    context.globalAlpha = 0.5 + 0.5 * Math.random();
+                    context.strokeStyle = STAR_COLOR;
+                    context.beginPath();
+                    context.moveTo(star.x, star.y);
+
+                    let tailX = velocity.x * 2.5;
+                    let tailY = velocity.y * 2.5;
+                    if (Math.abs(tailX) < 0.1) tailX = 0.5;
+                    if (Math.abs(tailY) < 0.1) tailY = 0.5;
+                    context.lineTo(star.x + tailX, star.y + tailY);
+                    context.stroke();
+                });
+            }
+
+            function movePointer(x, y) {
+                if (typeof pointerX === 'number' && typeof pointerY === 'number') {
+                    let ox = x - pointerX;
+                    let oy = y - pointerY;
+                    velocity.tx = velocity.tx + (ox / (6 * scale)) * (touchInput ? 1 : -1);
+                    velocity.ty = velocity.ty + (oy / (6 * scale)) * (touchInput ? 1 : -1);
+                }
+                pointerX = x;
+                pointerY = y;
+            }
+
+            function onMouseMove(event) {
+                touchInput = false;
+                movePointer(event.clientX, event.clientY);
+            }
+
+            function onTouchMove(event) {
+                touchInput = true;
+                movePointer(event.touches[0].clientX, event.touches[0].clientY, true);
+                event.preventDefault();
+            }
+
+            function onMouseLeave() {
+                pointerX = null;
+                pointerY = null;
+            }
+        })();
+
+        // Theme toggle removed
+
+        // Navigation functions
+        function showHome() {
+            hideAllSections();
+            document.getElementById('homeSection').classList.remove('hidden');
+        }
+
+        function showBlogs() {
+            hideAllSections();
+            document.getElementById('blogsSection').classList.remove('hidden');
+            loadBlogs();
+        }
+
+        function showAbout() {
+            hideAllSections();
+            const about = document.getElementById('aboutSection');
+            if (about) about.classList.remove('hidden');
+        }
+
+        function showWriter() {
+            if (!currentUser) {
+                showLogin();
+                return;
+            }
+            hideAllSections();
+            const writer = document.getElementById('writerSection');
+            if (writer) writer.classList.remove('hidden');
+            initializeWriterEditor();
+        }
+
+        function showProfile() {
+            if (!currentUser) {
+                showLogin();
+                return;
+            }
+            hideAllSections();
+            document.getElementById('profileSection').classList.remove('hidden');
+            loadUserProfile();
+        }
+
+        function showAdmin() {
+            if (!currentUser || !currentUser.isAdmin) {
+                alert('Access denied. Admin privileges required.');
+                return;
+            }
+            hideAllSections();
+            document.getElementById('adminSection').classList.remove('hidden');
+            loadAdminDashboard();
+        }
+
+        function hideAllSections() {
+            const sections = ['homeSection', 'aboutSection', 'writerSection', 'blogsSection', 'profileSection', 'adminSection'];
+            sections.forEach(section => {
+                document.getElementById(section).classList.add('hidden');
+            });
+        }
+
+        // Writer functionality
+        let writerQuill = null;
+        function initializeWriterEditor() {
+            if (writerQuill) return;
+            writerQuill = new Quill('#writerEditor', {
+                theme: 'snow',
+                modules: {
+                    toolbar: [
+                        [{ 'header': [1, 2, 3, false] }],
+                        ['bold', 'italic', 'underline', 'strike'],
+                        ['blockquote', 'code-block'],
+                        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                        ['link', 'image'],
+                        ['clean']
+                    ]
+                }
+            });
+            writerQuill.on('text-change', updateWriterPreview);
+        }
+
+        function updateWriterPreview() {
+            const preview = document.getElementById('writerPreview');
+            if (!preview || !writerQuill) return;
+            const text = writerQuill.getText().trim();
+            preview.innerHTML = text ? writerQuill.root.innerHTML : 'Start typing to see a live preview...';
+        }
+
+        function getWriterFormValues() {
+            const title = document.getElementById('writerTitle').value.trim();
+            const category = document.getElementById('writerCategory').value;
+            const tags = document.getElementById('writerTags').value.split(',').map(t => t.trim()).filter(Boolean);
+            const content = writerQuill ? writerQuill.root.innerHTML : '';
+            const excerpt = writerQuill ? (writerQuill.getText().substring(0, 150) + '...') : '';
+            return { title, category, tags, content, excerpt };
+        }
+
+        function writerSaveDraft() {
+            if (!currentUser) { showLogin(); return; }
+            const { title, category, tags, content, excerpt } = getWriterFormValues();
+            const draft = {
+                id: 'draft-' + Date.now(),
+                title: title || 'Untitled Draft',
+                content,
+                excerpt,
+                author: { username: currentUser.username, uid: currentUser.uid },
+                category: category || 'lifestyle',
+                tags,
+                likes: 0,
+                comments: [],
+                status: 'draft',
+                createdAt: new Date(),
+                updatedAt: new Date()
+            };
+            // Store in local drafts (simple demo)
+            const drafts = JSON.parse(localStorage.getItem('drafts') || '[]');
+            drafts.unshift(draft);
+            localStorage.setItem('drafts', JSON.stringify(drafts));
+            renderWriterDrafts();
+            showMessage('Draft saved', 'success');
+        }
+
+        function renderWriterDrafts() {
+            const container = document.getElementById('writerDrafts');
+            const drafts = JSON.parse(localStorage.getItem('drafts') || '[]');
+            if (!drafts.length) {
+                container.textContent = 'No drafts yet.';
+                return;
+            }
+            container.innerHTML = drafts.map(d => `
+                <div class="blog-card" style="padding:1rem; margin-bottom: .75rem;">
+                    <div class="blog-card-content">
+                        <div style="display:flex; justify-content: space-between; align-items:center; gap:.5rem;">
+                            <strong>${d.title}</strong>
+                            <div style="display:flex; gap:.5rem;">
+                                <button class="btn btn-secondary" onclick="writerLoadDraft('${d.id}')"><i class='fas fa-pen'></i> Edit</button>
+                                <button class="btn btn-ghost" onclick="writerDeleteDraft('${d.id}')"><i class='fas fa-trash'></i></button>
+                            </div>
+                        </div>
+                        <div class="profile-bio" style="margin-top:.5rem;">${d.excerpt}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function writerLoadDraft(id) {
+            const drafts = JSON.parse(localStorage.getItem('drafts') || '[]');
+            const d = drafts.find(x => x.id === id);
+            if (!d) return;
+            document.getElementById('writerTitle').value = d.title;
+            document.getElementById('writerCategory').value = d.category;
+            document.getElementById('writerTags').value = (d.tags || []).join(', ');
+            if (writerQuill) writerQuill.root.innerHTML = d.content || '';
+            updateWriterPreview();
+            showMessage('Draft loaded', 'success');
+        }
+
+        function writerDeleteDraft(id) {
+            let drafts = JSON.parse(localStorage.getItem('drafts') || '[]');
+            drafts = drafts.filter(x => x.id !== id);
+            localStorage.setItem('drafts', JSON.stringify(drafts));
+            renderWriterDrafts();
+            showMessage('Draft deleted', 'success');
+        }
+
+        function writerPublish() {
+            if (!currentUser) { showLogin(); return; }
+            const { title, category, tags, content, excerpt } = getWriterFormValues();
+            if (!title || !content) { showMessage('Title and content are required', 'error'); return; }
+            
+            const newBlog = {
+                title,
+                content,
+                excerpt,
+                author: { username: currentUser.username, uid: currentUser.uid },
+                category: category || 'lifestyle',
+                tags,
+                likes: 0,
+                comments: [],
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                status: 'published'
+            };
+            
+            // Save to Firestore
+            addDoc(collection(db, 'blogs'), newBlog)
+                .then((docRef) => {
+                    newBlog.id = docRef.id;
+                    blogs.unshift(newBlog);
+                    loadBlogs();
+                    showMessage('Blog published successfully!', 'success');
+                })
+                .catch((error) => {
+                    console.error('Error publishing blog:', error);
+                    showMessage('Error publishing blog', 'error');
+                });
+        }
+
+        // Authentication functions
+        function showLogin() {
+            closeModal();
+            document.getElementById('loginModal').classList.add('active');
+        }
+
+        function showRegister() {
+            closeModal();
+            document.getElementById('registerModal').classList.add('active');
+        }
+
+        function closeModal() {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => modal.classList.remove('active'));
+        }
+
+        function login(event) {
+            event.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            setLoading('loginLoading', true);
+            
+            // Real Firebase authentication
+            signInWithEmailAndPassword(auth, email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    // Get user data from Firestore
+                    return getDoc(doc(db, 'users', user.uid));
+                })
+                .then((docSnap) => {
+                    if (docSnap.exists()) {
+                        currentUser = { uid: docSnap.id, ...docSnap.data() };
+                    } else {
+                        // Create user profile if it doesn't exist
+                        currentUser = { uid: auth.currentUser.uid, email: auth.currentUser.email, username: auth.currentUser.email.split('@')[0], isAdmin: false };
+                        return setDoc(doc(db, 'users', currentUser.uid), currentUser);
+                    }
+                })
+                .then(() => {
+                    updateAuthUI();
+                    closeModal();
+                    showMessage('Login successful!', 'success');
+                    setLoading('loginLoading', false);
+                })
+                .catch((error) => {
+                    console.error('Login error:', error);
+                    showMessage(error.message, 'error');
+                    setLoading('loginLoading', false);
+                });
+        }
+
+        function register(event) {
+            event.preventDefault();
+            const username = document.getElementById('registerUsername').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const bio = document.getElementById('registerBio').value;
+            
+            setLoading('registerLoading', true);
+            
+            // Real Firebase registration
+            createUserWithEmailAndPassword(auth, email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    const newUser = {
+                        uid: user.uid,
+                        username,
+                        email,
+                        bio,
+                        isAdmin: false,
+                        createdAt: new Date()
+                    };
+                    
+                    // Save user data to Firestore
+                    return setDoc(doc(db, 'users', user.uid), newUser);
+                })
+                .then(() => {
+                    currentUser = { uid: auth.currentUser.uid, username, email, bio, isAdmin: false };
+                    updateAuthUI();
+                    closeModal();
+                    showMessage('Account created successfully!', 'success');
+                    setLoading('registerLoading', false);
+                })
+                .catch((error) => {
+                    console.error('Registration error:', error);
+                    showMessage(error.message, 'error');
+                    setLoading('registerLoading', false);
+                });
+        }
+
+        function logout() {
+            signOut(auth)
+                .then(() => {
+                    currentUser = null;
+                    updateAuthUI();
+                    showHome();
+                    showMessage('Logged out successfully', 'success');
+                })
+                .catch((error) => {
+                    console.error('Logout error:', error);
+                    showMessage('Error logging out', 'error');
+                });
+        }
+
+        function checkAuthState() {
+            // Listen for Firebase auth state changes
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    // User is signed in
+                    getDoc(doc(db, 'users', user.uid))
+                        .then((docSnap) => {
+                            if (docSnap.exists()) {
+                                currentUser = { uid: docSnap.id, ...docSnap.data() };
+                            } else {
+                                currentUser = { uid: user.uid, email: user.email, username: user.email.split('@')[0], isAdmin: false };
+                            }
+                            updateAuthUI();
+                        })
+                        .catch((error) => {
+                            console.error('Error getting user data:', error);
+                        });
+                } else {
+                    // User is signed out
+                    currentUser = null;
+                    updateAuthUI();
+                }
+            });
+        }
+
+        function updateAuthUI() {
+            const loginBtn = document.getElementById('loginBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const profileLink = document.getElementById('profileLink');
+            const adminLink = document.getElementById('adminLink');
+            const createBlogBtn = document.getElementById('createBlogBtn');
+            
+            if (currentUser) {
+                loginBtn.classList.add('hidden');
+                logoutBtn.classList.remove('hidden');
+                profileLink.classList.remove('hidden');
+                createBlogBtn.classList.remove('hidden');
+                
+                if (currentUser.isAdmin) {
+                    adminLink.classList.remove('hidden');
+                } else {
+                    adminLink.classList.add('hidden');
+                }
+            } else {
+                loginBtn.classList.remove('hidden');
+                logoutBtn.classList.add('hidden');
+                profileLink.classList.add('hidden');
+                adminLink.classList.add('hidden');
+                createBlogBtn.classList.add('hidden');
+            }
+        }
+
+        // Blog functions
+        function loadFeaturedBlogs() {
+            const featuredBlogs = document.getElementById('featuredBlogs');
+            
+            // Load featured blogs from Firestore
+            getDocs(query(collection(db, 'blogs'), where('status', '==', 'published'), orderBy('createdAt', 'desc'), limit(9)))
+                .then((querySnapshot) => {
+                    const featured = [];
+                    querySnapshot.forEach((docSnap) => {
+                        const blog = { id: docSnap.id, ...docSnap.data() };
+                        // Convert Firestore timestamps to Date objects
+                        if (blog.createdAt && blog.createdAt.toDate) {
+                            blog.createdAt = blog.createdAt.toDate();
+                        }
+                        if (blog.updatedAt && blog.updatedAt.toDate) {
+                            blog.updatedAt = blog.updatedAt.toDate();
+                        }
+                        featured.push(blog);
+                    });
+                    featuredBlogs.innerHTML = featured.map(blog => createBlogCard(blog)).join('');
+                })
+                .catch((error) => {
+                    console.error('Error loading featured blogs:', error);
+                });
+        }
+
+        function loadBlogs() {
+            const blogsGrid = document.getElementById('blogsGrid');
+            
+            // Load blogs from Firestore
+            getDocs(query(collection(db, 'blogs'), orderBy('createdAt', 'desc')))
+                .then((querySnapshot) => {
+                    blogs = [];
+                    querySnapshot.forEach((docSnap) => {
+                        const blog = { id: docSnap.id, ...docSnap.data() };
+                        // Convert Firestore timestamps to Date objects
+                        if (blog.createdAt && blog.createdAt.toDate) {
+                            blog.createdAt = blog.createdAt.toDate();
+                        }
+                        if (blog.updatedAt && blog.updatedAt.toDate) {
+                            blog.updatedAt = blog.updatedAt.toDate();
+                        }
+                        blogs.push(blog);
+                    });
+                    blogsGrid.innerHTML = blogs.map(blog => createBlogCard(blog)).join('');
+                })
+                .catch((error) => {
+                    console.error('Error loading blogs:', error);
+                    showMessage('Error loading blogs', 'error');
+                });
+        }
+
+        function createBlogCard(blog) {
+            return `
+                <div class="blog-card" onclick="showBlogDetail('${blog.id}')">
+                    <div class="blog-card-content">
+                        <h3 class="blog-title">${blog.title}</h3>
+                        <p class="blog-excerpt">${blog.excerpt}</p>
+                        <div class="blog-meta">
+                            <div>
+                                <span><i class="fas fa-user"></i> ${blog.author.username}</span>
+                                <span style="margin-left: 1rem;"><i class="fas fa-tag"></i> ${blog.category}</span>
+                            </div>
+                            <div class="blog-actions">
+                                <span class="blog-action" onclick="event.stopPropagation(); toggleLike('${blog.id}')">
+                                    <i class="fas fa-heart"></i> ${blog.likes}
+                                </span>
+                                <span class="blog-action">
+                                    <i class="fas fa-comment"></i> ${blog.comments.length}
+                                </span>
+                                ${currentUser && (currentUser.uid === blog.author.uid || currentUser.isAdmin) ? `
+                                    <span class="blog-action" onclick="event.stopPropagation(); editBlog('${blog.id}')">
+                                        <i class="fas fa-edit"></i>
+                                    </span>
+                                    <span class="blog-action" onclick="event.stopPropagation(); deleteBlog('${blog.id}')">
+                                        <i class="fas fa-trash"></i>
+                                    </span>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showCreateBlog() {
+            if (!currentUser) {
+                showLogin();
+                return;
+            }
+            
+            currentEditingBlog = null;
+            document.getElementById('blogModalTitle').textContent = 'Create New Blog';
+            document.getElementById('blogSubmitText').textContent = 'Publish Blog';
+            document.getElementById('blogForm').reset();
+            
+            document.getElementById('blogModal').classList.add('active');
+            initializeEditor();
+        }
+
+        function editBlog(blogId) {
+            const blog = blogs.find(b => b.id === blogId);
+            if (!blog) return;
+            
+            currentEditingBlog = blog;
+            document.getElementById('blogModalTitle').textContent = 'Edit Blog';
+            document.getElementById('blogSubmitText').textContent = 'Update Blog';
+            
+            document.getElementById('blogTitle').value = blog.title;
+            document.getElementById('blogCategory').value = blog.category;
+            document.getElementById('blogTags').value = blog.tags.join(', ');
+            
+            document.getElementById('blogModal').classList.add('active');
+            initializeEditor(blog.content);
+        }
+
+        function initializeEditor(content = '') {
+            if (quill) {
+                quill.root.innerHTML = content;
+                return;
+            }
+            
+            quill = new Quill('#blogEditor', {
+                theme: 'snow',
+                modules: {
+                    toolbar: [
+                        [{ 'header': [1, 2, 3, false] }],
+                        ['bold', 'italic', 'underline', 'strike'],
+                        ['blockquote', 'code-block'],
+                        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                        ['link', 'image'],
+                        ['clean']
+                    ]
+                }
+            });
+            
+            if (content) {
+                quill.root.innerHTML = content;
+            }
+        }
+
+        function saveBlog(event) {
+            event.preventDefault();
+            
+            if (!currentUser) {
+                showLogin();
+                return;
+            }
+            
+            const title = document.getElementById('blogTitle').value;
+            const category = document.getElementById('blogCategory').value;
+            const tags = document.getElementById('blogTags').value.split(',').map(tag => tag.trim());
+            const content = quill.root.innerHTML;
+            const excerpt = quill.getText().substring(0, 150) + '...';
+            
+            setLoading('blogLoading', true);
+            
+            if (currentEditingBlog) {
+                // Update existing blog in Firestore
+                updateDoc(doc(db, 'blogs', currentEditingBlog.id), {
+                    title,
+                    content,
+                    excerpt,
+                    category,
+                    tags,
+                    updatedAt: new Date()
+                })
+                .then(() => {
+                    showMessage('Blog updated successfully!', 'success');
+                    closeModal();
+                    loadBlogs();
+                    setLoading('blogLoading', false);
+                })
+                .catch((error) => {
+                    console.error('Error updating blog:', error);
+                    showMessage('Error updating blog', 'error');
+                    setLoading('blogLoading', false);
+                });
+            } else {
+                // Create new blog in Firestore
+                const newBlog = {
+                    title,
+                    content,
+                    excerpt,
+                    author: { username: currentUser.username, uid: currentUser.uid },
+                    category,
+                    tags,
+                    likes: 0,
+                    comments: [],
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                    status: 'published'
+                };
+                
+                addDoc(collection(db, 'blogs'), newBlog)
+                    .then(() => {
+                        showMessage('Blog published successfully!', 'success');
+                        closeModal();
+                        loadBlogs();
+                        setLoading('blogLoading', false);
+                    })
+                    .catch((error) => {
+                        console.error('Error publishing blog:', error);
+                        showMessage('Error publishing blog', 'error');
+                        setLoading('blogLoading', false);
+                    });
+            }
+        }
+
+        function deleteBlog(blogId) {
+            if (!confirm('Are you sure you want to delete this blog?')) return;
+            
+            // Delete from Firestore
+            deleteDoc(doc(db, 'blogs', blogId))
+                .then(() => {
+                    // Remove from local array
+                    const blogIndex = blogs.findIndex(b => b.id === blogId);
+                    if (blogIndex > -1) {
+                        blogs.splice(blogIndex, 1);
+                    }
+                    loadBlogs();
+                    showMessage('Blog deleted successfully', 'success');
+                })
+                .catch((error) => {
+                    console.error('Error deleting blog:', error);
+                    showMessage('Error deleting blog', 'error');
+                });
+        }
+
+        function toggleLike(blogId) {
+            if (!currentUser) {
+                showLogin();
+                return;
+            }
+            
+            const blog = blogs.find(b => b.id === blogId);
+            if (blog) {
+                // Toggle like (simplified - in real app, track user likes)
+                blog.likes += Math.random() > 0.5 ? 1 : -1;
+                blog.likes = Math.max(0, blog.likes);
+                loadBlogs();
+            }
+        }
+
+        function showBlogDetail(blogId) {
+            const blog = blogs.find(b => b.id === blogId);
+            if (!blog) return;
+            
+            const content = `
+                <div style="margin-bottom: 2rem;">
+                    <h1>${blog.title}</h1>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin: 1rem 0; padding: 1rem 0; border-bottom: 1px solid var(--border-color);">
+                        <div>
+                            <span><i class="fas fa-user"></i> ${blog.author.username}</span>
+                            <span style="margin-left: 1rem;"><i class="fas fa-calendar"></i> ${blog.createdAt.toDateString()}</span>
+                            <span style="margin-left: 1rem;"><i class="fas fa-tag"></i> ${blog.category}</span>
+                        </div>
+                        <button class="btn btn-ghost" onclick="closeModal()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="blog-content">${blog.content}</div>
+                    <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                        <button class="btn btn-secondary" onclick="toggleLike('${blog.id}')">
+                            <i class="fas fa-heart"></i> ${blog.likes} Likes
+                        </button>
+                        <button class="btn btn-secondary">
+                            <i class="fas fa-comment"></i> ${blog.comments.length} Comments
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('blogDetailContent').innerHTML = content;
+            document.getElementById('blogDetailModal').classList.add('active');
+        }
+
+        // Search and filter functions
+        function searchBlogs() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filteredBlogs = blogs.filter(blog => 
+                blog.title.toLowerCase().includes(searchTerm) ||
+                blog.content.toLowerCase().includes(searchTerm) ||
+                blog.author.username.toLowerCase().includes(searchTerm)
+            );
+            
+            const blogsGrid = document.getElementById('blogsGrid');
+            blogsGrid.innerHTML = filteredBlogs.map(blog => createBlogCard(blog)).join('');
+        }
+
+        function filterBlogs() {
+            const category = document.getElementById('categoryFilter').value;
+            const filteredBlogs = category ? blogs.filter(blog => blog.category === category) : blogs;
+            
+            const blogsGrid = document.getElementById('blogsGrid');
+            blogsGrid.innerHTML = filteredBlogs.map(blog => createBlogCard(blog)).join('');
+        }
+
+        function sortBlogs() {
+            const sortBy = document.getElementById('sortFilter').value;
+            let sortedBlogs = [...blogs];
+            
+            switch (sortBy) {
+                case 'newest':
+                    sortedBlogs.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                    break;
+                case 'oldest':
+                    sortedBlogs.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+                    break;
+                case 'popular':
+                    sortedBlogs.sort((a, b) => b.likes - a.likes);
+                    break;
+            }
+            
+            const blogsGrid = document.getElementById('blogsGrid');
+            blogsGrid.innerHTML = sortedBlogs.map(blog => createBlogCard(blog)).join('');
+        }
+
+        // Profile functions
+        function loadUserProfile() {
+            if (!currentUser) return;
+            
+            document.getElementById('profileName').textContent = currentUser.username;
+            document.getElementById('profileBio').textContent = currentUser.bio || 'No bio available';
+            document.getElementById('profileAvatar').textContent = currentUser.username.charAt(0).toUpperCase();
+            
+            // Load user blogs from Firestore
+            getDocs(query(collection(db, 'blogs'), where('author.uid', '==', currentUser.uid), orderBy('createdAt', 'desc')))
+                .then((querySnapshot) => {
+                    const userBlogs = [];
+                    querySnapshot.forEach((docSnap) => {
+                        const blog = { id: docSnap.id, ...docSnap.data() };
+                        // Convert Firestore timestamps to Date objects
+                        if (blog.createdAt && blog.createdAt.toDate) {
+                            blog.createdAt = blog.createdAt.toDate();
+                        }
+                        if (blog.updatedAt && blog.updatedAt.toDate) {
+                            blog.updatedAt = blog.updatedAt.toDate();
+                        }
+                        userBlogs.push(blog);
+                    });
+                    const userBlogsGrid = document.getElementById('userBlogs');
+                    userBlogsGrid.innerHTML = userBlogs.map(blog => createBlogCard(blog)).join('');
+                })
+                .catch((error) => {
+                    console.error('Error loading user blogs:', error);
+                });
+        }
+
+        function showEditProfile() {
+            // Implementation for edit profile modal
+            alert('Edit profile functionality would be implemented here');
+        }
+
+        // Admin functions
+        function loadAdminDashboard() {
+            // Load stats from Firestore
+            Promise.all([
+                getDocs(collection(db, 'users')),
+                getDocs(collection(db, 'blogs'))
+            ])
+            .then(([usersSnapshot, blogsSnapshot]) => {
+                const totalUsers = usersSnapshot.size;
+                const totalBlogs = blogsSnapshot.size;
+                let totalComments = 0;
+                let totalLikes = 0;
+                
+                blogsSnapshot.forEach((docSnap) => {
+                    const blog = docSnap.data();
+                    totalComments += (blog.comments ? blog.comments.length : 0);
+                    totalLikes += (blog.likes || 0);
+                });
+                
+                document.getElementById('totalUsers').textContent = totalUsers;
+                document.getElementById('totalBlogs').textContent = totalBlogs;
+                document.getElementById('totalComments').textContent = totalComments;
+                document.getElementById('totalLikes').textContent = totalLikes;
+                
+                // Load all blogs for admin
+                const adminBlogs = [];
+                blogsSnapshot.forEach((docSnap) => {
+                    const blog = { id: docSnap.id, ...docSnap.data() };
+                    // Convert Firestore timestamps to Date objects
+                    if (blog.createdAt && blog.createdAt.toDate) {
+                        blog.createdAt = blog.createdAt.toDate();
+                    }
+                    if (blog.updatedAt && blog.updatedAt.toDate) {
+                        blog.updatedAt = blog.updatedAt.toDate();
+                    }
+                    adminBlogs.push(blog);
+                });
+                
+                const adminBlogsGrid = document.getElementById('adminBlogs');
+                adminBlogsGrid.innerHTML = adminBlogs.map(blog => createBlogCard(blog)).join('');
+            })
+            .catch((error) => {
+                console.error('Error loading admin dashboard:', error);
+            });
+        }
+
+        // Utility functions
+        function setLoading(elementId, isLoading) {
+            const element = document.getElementById(elementId);
+            if (isLoading) {
+                element.classList.remove('hidden');
+            } else {
+                element.classList.add('hidden');
+            }
+        }
+
+        function showMessage(message, type) {
+            // Create and show toast message
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 100px;
+                right: 20px;
+                padding: 1rem 2rem;
+                background: ${type === 'success' ? 'var(--success-color)' : 'var(--error-color)'};
+                color: white;
+                border-radius: var(--border-radius);
+                z-index: 3000;
+                animation: slideIn 0.3s ease;
+            `;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease forwards';
+                setTimeout(() => document.body.removeChild(toast), 300);
+            }, 3000);
+        }
+
+        // Add slide animations to CSS
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Close modals when clicking outside
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

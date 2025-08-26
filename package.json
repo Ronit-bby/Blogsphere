@@ -1,0 +1,30 @@
+{
+  "name": "blogsphere",
+  "version": "1.0.0",
+  "description": "A modern blogging platform built with Firebase",
+  "main": "index.html",
+  "scripts": {
+    "start": "firebase serve",
+    "build": "echo 'No build step needed for static site'",
+    "deploy": "firebase deploy",
+    "test": "echo 'No tests specified'"
+  },
+  "keywords": [
+    "blog",
+    "firebase",
+    "javascript",
+    "html",
+    "css"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "devDependencies": {
+    "firebase-tools": "^12.0.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "dependencies": {
+    "@dataconnect/generated": "file:dataconnect-generated/js/example-connector"
+  }
+}
